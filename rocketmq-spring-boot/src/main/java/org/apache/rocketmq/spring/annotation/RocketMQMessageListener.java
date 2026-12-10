@@ -74,9 +74,10 @@ public @interface RocketMQMessageListener {
     MessageModel messageModel() default MessageModel.CLUSTERING;
 
     /**
-     * Max consumer thread number.
-     * This property control consumer thread pool executor maximumPoolSize see
-     * {@link ConsumeMessageService#updateCorePoolSize(int)}
+     * Maximum size of the consumer thread pool.
+     * In concurrent mode, the client queues tasks in an unbounded queue, so a backlog alone
+     * does not cause the pool to grow beyond its core size. This setting also bounds explicit
+     * core pool size updates made through {@link ConsumeMessageService#updateCorePoolSize(int)}.
      * @see <a href="https://github.com/apache/rocketmq-spring/issues/546">issues#546</a>
      */
     int consumeThreadMax() default 64;
