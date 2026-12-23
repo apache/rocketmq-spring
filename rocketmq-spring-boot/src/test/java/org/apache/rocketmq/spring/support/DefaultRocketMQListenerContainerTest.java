@@ -53,6 +53,22 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 public class DefaultRocketMQListenerContainerTest {
+    abstract static class GenericListener<T> implements RocketMQListener<T> {
+    }
+
+    static class StringListener extends GenericListener<String> {
+        @Override
+        public void onMessage(String message) {
+        }
+    }
+
+    @Test
+    public void testInheritedMessageType() {
+        DefaultRocketMQListenerContainer container = new DefaultRocketMQListenerContainer();
+        container.setRocketMQListener(new StringListener());
+        assertEquals(String.class, container.getMessageType());
+    }
+
     @Test
     public void testGetMessageType() throws Exception {
         DefaultRocketMQListenerContainer listenerContainer = new DefaultRocketMQListenerContainer();
