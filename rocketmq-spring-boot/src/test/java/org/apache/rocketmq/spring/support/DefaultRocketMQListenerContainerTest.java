@@ -38,6 +38,8 @@ import org.apache.rocketmq.spring.core.RocketMQReplyListener;
 import org.junit.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.messaging.converter.CompositeMessageConverter;
+import org.springframework.context.support.StaticApplicationContext;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.messaging.converter.MappingJackson2MessageConverter;
 import org.springframework.messaging.converter.StringMessageConverter;
 
@@ -196,6 +198,34 @@ public class DefaultRocketMQListenerContainerTest {
         assertThat(type.getRawType() == ArrayList.class);
         methodParameter = ((MethodParameter) getMethodParameter.invoke(listenerContainer));
         assertThat(methodParameter.getParameterType() == ArrayList.class);
+    }
+
+    @RocketMQMessageListener(consumerGroup = "group", topic = "topic")
+    static class AddressListener implements RocketMQListener<String> {
+        @Override
+        public void onMessage(String message) {
+        }
+    }
+
+    @Test
+    public void testListenerNameServerFallback() throws Exception {
+        assertEquals("fallback:9876", resolveNameServer(""));
+        assertEquals("override:9876", resolveNameServer("override:9876"));
+    }
+
+    private String resolveNameServer(String address) throws Exception {
+        StaticApplicationContext context = new StaticApplicationContext();
+        context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("listener",
+            java.util.Collections.<String, Object>singletonMap("rocketmq.name-server", address)));
+        DefaultRocketMQListenerContainer container = new DefaultRocketMQListenerContainer();
+        container.setApplicationContext(context);
+        container.setRocketMQListener(new AddressListener());
+        container.setRocketMQMessageListener(AddressListener.class.getAnnotation(RocketMQMessageListener.class));
+        container.setConsumerGroup("group");
+        container.setTopic("topic");
+        container.setNameServer("fallback:9876");
+        container.afterPropertiesSet();
+        return container.getConsumer().getNamesrvAddr();
     }
 
     @Test

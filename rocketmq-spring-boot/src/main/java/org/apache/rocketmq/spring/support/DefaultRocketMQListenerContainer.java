@@ -67,6 +67,7 @@ import org.springframework.messaging.converter.SmartMessageConverter;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.util.Assert;
 import org.springframework.util.MimeTypeUtils;
+import org.springframework.util.StringUtils;
 
 @SuppressWarnings("WeakerAccess")
 public class DefaultRocketMQListenerContainer implements InitializingBean,
@@ -688,7 +689,7 @@ public class DefaultRocketMQListenerContainer implements InitializingBean,
         consumer.setNamespaceV2(namespaceV2);
 
         String customizedNameServer = this.applicationContext.getEnvironment().resolveRequiredPlaceholders(this.rocketMQMessageListener.nameServer());
-        if (customizedNameServer != null) {
+        if (StringUtils.hasText(customizedNameServer)) {
             consumer.setNamesrvAddr(customizedNameServer);
         } else {
             consumer.setNamesrvAddr(nameServer);
