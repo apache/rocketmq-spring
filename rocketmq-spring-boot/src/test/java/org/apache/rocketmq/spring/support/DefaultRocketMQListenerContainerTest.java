@@ -237,6 +237,31 @@ public class DefaultRocketMQListenerContainerTest {
         handleMessage.invoke(listenerContainer, messageExt);
     }
 
+    @RocketMQMessageListener(consumerGroup = "group", topic = "topic", consumeThreadMax = 1)
+    static class InvalidThreadListener implements RocketMQListener<String> {
+        @Override
+        public void onMessage(String message) {
+        }
+    }
+
+    @Test
+    public void testInvalidConsumerThreadBounds() throws Exception {
+        DefaultRocketMQListenerContainer container = new DefaultRocketMQListenerContainer();
+        container.setRocketMQMessageListener(InvalidThreadListener.class.getAnnotation(RocketMQMessageListener.class));
+        container.setRocketMQListener(new InvalidThreadListener());
+        container.setApplicationContext(new org.springframework.context.support.StaticApplicationContext());
+        container.setConsumerGroup("group");
+        container.setTopic("topic");
+        container.setNameServer("localhost:9876");
+        try {
+            container.afterPropertiesSet();
+            org.junit.Assert.fail("Expected invalid consumer thread bounds");
+        } catch (IllegalArgumentException e) {
+            assertThat(e.getMessage()).contains("consumeThreadNumber", "consumeThreadMax");
+            assertThat(container.getConsumer()).isNull();
+        }
+    }
+
     @Test
     public void testSetRocketMQMessageListener() {
         DefaultRocketMQListenerContainer container = new DefaultRocketMQListenerContainer();
