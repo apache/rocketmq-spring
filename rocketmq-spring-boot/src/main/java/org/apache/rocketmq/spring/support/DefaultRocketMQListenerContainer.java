@@ -58,6 +58,7 @@ import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.context.SmartLifecycle;
+import org.springframework.core.GenericTypeResolver;
 import org.springframework.core.MethodParameter;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageHeaders;
@@ -637,6 +638,7 @@ public class DefaultRocketMQListenerContainer implements InitializingBean,
         } else {
             targetClass = AopProxyUtils.ultimateTargetClass(rocketMQReplyListener);
         }
+        Class<?> listenerClass = targetClass;
         Type matchedGenericInterface = null;
         while (Objects.nonNull(targetClass)) {
             Type[] interfaces = targetClass.getGenericInterfaces();
@@ -657,7 +659,7 @@ public class DefaultRocketMQListenerContainer implements InitializingBean,
 
         Type[] actualTypeArguments = ((ParameterizedType) matchedGenericInterface).getActualTypeArguments();
         if (Objects.nonNull(actualTypeArguments) && actualTypeArguments.length > 0) {
-            return actualTypeArguments[0];
+            return GenericTypeResolver.resolveType(actualTypeArguments[0], listenerClass);
         }
         return Object.class;
     }
