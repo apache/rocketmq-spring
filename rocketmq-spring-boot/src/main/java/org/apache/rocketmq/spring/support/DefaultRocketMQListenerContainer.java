@@ -669,6 +669,8 @@ public class DefaultRocketMQListenerContainer implements InitializingBean,
         Assert.hasText(consumerGroup, "Property 'consumerGroup' is required");
         Assert.hasText(nameServer, "Property 'nameServer' is required");
         Assert.hasText(topic, "Property 'topic' is required");
+        Assert.isTrue(consumeThreadNumber <= consumeThreadMax,
+            "consumeThreadNumber must not exceed consumeThreadMax");
 
         RPCHook rpcHook = RocketMQUtil.getRPCHookByAkSk(applicationContext.getEnvironment(),
             this.rocketMQMessageListener.accessKey(), this.rocketMQMessageListener.secretKey());
