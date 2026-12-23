@@ -240,12 +240,12 @@ public class RocketMQTemplate extends AbstractMessageSendingTemplate<String> imp
             if (delayLevel > 0) {
                 rocketMsg.setDelayTimeLevel(delayLevel);
             }
-            MessageExt replyMessage;
+            org.apache.rocketmq.common.message.Message replyMessage;
 
             if (Objects.isNull(hashKey) || hashKey.isEmpty()) {
-                replyMessage = (MessageExt) producer.request(rocketMsg, timeout);
+                replyMessage = producer.request(rocketMsg, timeout);
             } else {
-                replyMessage = (MessageExt) producer.request(rocketMsg, messageQueueSelector, hashKey, timeout);
+                replyMessage = producer.request(rocketMsg, messageQueueSelector, hashKey, timeout);
             }
             return replyMessage != null ? (T) doConvertMessage(replyMessage, type) : null;
         } catch (Exception e) {
@@ -437,7 +437,7 @@ public class RocketMQTemplate extends AbstractMessageSendingTemplate<String> imp
             if (rocketMQLocalRequestCallback != null) {
                 requestCallback = new RequestCallback() {
                     @Override public void onSuccess(org.apache.rocketmq.common.message.Message message) {
-                        rocketMQLocalRequestCallback.onSuccess(doConvertMessage((MessageExt) message, getMessageType(rocketMQLocalRequestCallback)));
+                        rocketMQLocalRequestCallback.onSuccess(doConvertMessage(message, getMessageType(rocketMQLocalRequestCallback)));
                     }
 
                     @Override public void onException(Throwable e) {
@@ -1196,9 +1196,9 @@ public class RocketMQTemplate extends AbstractMessageSendingTemplate<String> imp
             destination, msg);
     }
 
-    private Object doConvertMessage(MessageExt messageExt, Type type) {
+    private Object doConvertMessage(org.apache.rocketmq.common.message.Message messageExt, Type type) {
         if (Objects.equals(type, MessageExt.class)) {
-            return messageExt;
+            return MessageExt.class.cast(messageExt);
         } else if (Objects.equals(type, byte[].class)) {
             return messageExt.getBody();
         } else {
