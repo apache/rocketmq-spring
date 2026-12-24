@@ -74,6 +74,7 @@ public class DefaultRocketMQListenerContainer implements InitializingBean,
     private final static Logger log = LoggerFactory.getLogger(DefaultRocketMQListenerContainer.class);
 
     private ApplicationContext applicationContext;
+    private volatile DefaultRocketMQListenerContainer singletonContainer;
 
     /**
      * The name of the DefaultRocketMQListenerContainer instance
@@ -438,6 +439,7 @@ public class DefaultRocketMQListenerContainer implements InitializingBean,
     @Override
     public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
         this.applicationContext = applicationContext;
+        this.singletonContainer = null;
     }
 
     @Override
@@ -459,6 +461,19 @@ public class DefaultRocketMQListenerContainer implements InitializingBean,
 
     public void setName(String name) {
         this.name = name;
+        this.singletonContainer = null;
+    }
+
+    private DefaultRocketMQListenerContainer resolveContainer() {
+        DefaultRocketMQListenerContainer container = singletonContainer;
+        if (container == null) {
+            // Keep the Spring proxy so that advice on handleMessage still runs.
+            container = applicationContext.getBean(name, DefaultRocketMQListenerContainer.class);
+            if (applicationContext.isSingleton(name)) {
+                singletonContainer = container;
+            }
+        }
+        return container;
     }
 
     public class DefaultMessageListenerConcurrently implements MessageListenerConcurrently {
@@ -470,8 +485,7 @@ public class DefaultRocketMQListenerContainer implements InitializingBean,
                 log.debug("received msg: {}", messageExt);
                 try {
                     long now = System.currentTimeMillis();
-                    DefaultRocketMQListenerContainer container = applicationContext.getBean(name, DefaultRocketMQListenerContainer.class);
-                    container.handleMessage(messageExt);
+                    resolveContainer().handleMessage(messageExt);
                     long costTime = System.currentTimeMillis() - now;
                     log.debug("consume {} cost: {} ms", messageExt.getMsgId(), costTime);
                 } catch (Exception e) {
@@ -494,8 +508,7 @@ public class DefaultRocketMQListenerContainer implements InitializingBean,
                 log.debug("received msg: {}", messageExt);
                 try {
                     long now = System.currentTimeMillis();
-                    DefaultRocketMQListenerContainer container = applicationContext.getBean(name, DefaultRocketMQListenerContainer.class);
-                    container.handleMessage(messageExt);
+                    resolveContainer().handleMessage(messageExt);
                     long costTime = System.currentTimeMillis() - now;
                     log.debug("consume {} cost: {} ms", messageExt.getMsgId(), costTime);
                 } catch (Exception e) {
